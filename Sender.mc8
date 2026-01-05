@@ -1,0 +1,108 @@
+***** DeedsMcE Project File *****
+* If you read this message, you need to install the last version of Deeds! *
+FVR 3
+SYS 1
+CPU 1
+FCK 2
+ROM 4
+RAM 4
+PIA 0
+PIB 1
+PIC 2
+PID 3
+PIE 4
+PIF 5
+PIG 6
+PIH 7
+POA 0
+POB 1
+POC 2
+POD 3
+POE 4
+POF 5
+POG 6
+POH 7
+INT 007 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 006 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 005 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 004 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 003 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 002 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 001 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+INT 000 SRC 002 PRT 000 TMD 001 TIN 019 EIN 003 
+******* Project File END ********
+ORG     0000H
+        JP      START
+
+ORG     0100H
+
+PORT_DATA   EQU 00h
+PORT_CTRL   EQU 01h
+PORT_INPUT  EQU 02h
+
+RED_OUT_BIT EQU 00000010b
+GRN_IN_BIT  EQU 00000001b
+
+START:
+        LD      A, 00h
+        OUT     (PORT_CTRL), A
+        OUT     (PORT_DATA), A
+
+MAIN_LOOP:
+        IN      A, (PORT_INPUT)
+        LD      B, A 
+
+        CP      0AAh
+        JP      Z, STATUS_DELIVERED
+
+        LD      A, B
+        AND     0F0h
+        CP      0A0h
+        JP      Z, STATUS_PROCESSING
+
+        LD      A, B
+        AND     0Fh
+        CP      0Ah
+        JP      Z, STATUS_SHIPPING
+
+        JP      STATUS_RECEIVED
+
+
+STATUS_RECEIVED:
+        LD      A, 03h      
+        JP      SEND_DATA
+
+STATUS_PROCESSING:
+        LD      A, 0Ch
+        JP      SEND_DATA
+
+STATUS_SHIPPING:
+        LD      A, 30h
+        JP      SEND_DATA
+
+STATUS_DELIVERED:
+        LD      A, 0C0h
+
+SEND_DATA:
+        OUT     (PORT_DATA), A
+
+        IN      A, (PORT_CTRL)
+        OR      RED_OUT_BIT
+        OUT     (PORT_CTRL), A
+
+WAIT_ACK:
+        IN      A, (PORT_CTRL)
+        AND     GRN_IN_BIT
+        JP      Z, WAIT_ACK
+
+        IN      A, (PORT_CTRL)
+        AND     11111101b
+        OUT     (PORT_CTRL), A
+
+WAIT_CLEAR:
+        IN      A, (PORT_CTRL)
+        AND     GRN_IN_BIT
+        JP      NZ, WAIT_CLEAR
+
+        JP      MAIN_LOOP
+
